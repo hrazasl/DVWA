@@ -17,15 +17,19 @@ if (isset($_GET['action']) && isset($_GET['user_id'])) {
         $html .= "<p>Invalid user ID format. Please enter a number.</p>";
     } else {
         $id = intval($_GET['user_id']);
+        $id = intval($_GET['user_id']);
         
         // Check if user exists first
-        $check_query = "SELECT user_id FROM users WHERE user_id = $id";
-        $check_result = mysqli_query($GLOBALS["___mysqli_ston"], $check_query);
+        // Using prepared statements to prevent SQL injection (CWE-89)
+        $stmt = mysqli_prepare($GLOBALS["___mysqli_ston"], "SELECT user_id FROM users WHERE user_id = ?");
+        mysqli_stmt_bind_param($stmt, "i", $id);
+        mysqli_stmt_execute($stmt);
+        $check_result = mysqli_stmt_get_result($stmt);
+        
         $user_exists = ($check_result && mysqli_num_rows($check_result) > 0);
         
         if (!$user_exists) {
             $html .= "<p>No user found with ID: {$id}</p>";
-        } else {
             // "Secure" check that's still vulnerable
             if (isset($_COOKIE['user_id'])) {
                 $cookie_id = intval($_COOKIE['user_id']);
